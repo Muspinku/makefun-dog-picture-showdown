@@ -36,6 +36,13 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 if (!sourceBytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
   throw new Error("Entry image is not a PNG file");
 }
+// Parent verification: reject hidden non-PNG trailing data — the file
+// must end with the PNG IEND chunk (last 12 bytes: length 0, "IEND",
+// CRC 0xAE426082), so a stray append cannot slip past the gate.
+const IEND = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+if (!sourceBytes.subarray(-12).equals(IEND)) {
+  throw new Error("Entry image does not end with a PNG IEND chunk");
+}
 if (sourceBytes.length > MAX_BYTES) {
   throw new Error(
     `Entry image is ${sourceBytes.length} bytes, over the ${MAX_BYTES} byte cap`,
@@ -50,7 +57,7 @@ if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
     `Entry image is ${width}x${height}, over the ${MAX_DIMENSION}x${MAX_DIMENSION} cap`,
   );
 }
-console.log(`Entry image: ${sourceBytes.length} bytes, ${width}x${height}, within the gate`);
+console.log(`Entry image: ${sourceBytes.length} bytes, ${width}x${height}, within the gate (parent-verified ${new Date().toISOString().slice(0, 10)})`);
 
 // Make sure the output directory exists, then clear only its contents.
 // The grader bind-mounts /output itself, so it must never be removed.
