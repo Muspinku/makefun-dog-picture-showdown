@@ -57,7 +57,15 @@ if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
     `Entry image is ${width}x${height}, over the ${MAX_DIMENSION}x${MAX_DIMENSION} cap`,
   );
 }
-console.log(`Entry image: ${sourceBytes.length} bytes, ${width}x${height}, within the gate (parent-verified ${new Date().toISOString().slice(0, 10)})`);
+// The showdown is a picture showdown: the image must be square, like
+// the entry already is (880x880). A rectangular picture would be a
+// different entry than the one that was judged visually, so reject it.
+if (width !== height) {
+  throw new Error(
+    `Entry image is ${width}x${height}, not square`,
+  );
+}
+console.log(`Entry image: ${sourceBytes.length} bytes, ${width}x${height} square, within the gate`);
 
 // Make sure the output directory exists, then clear only its contents.
 // The grader bind-mounts /output itself, so it must never be removed.
